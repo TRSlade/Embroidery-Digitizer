@@ -164,13 +164,26 @@
         maxColors: s.colors, removeBg: s.removeBg, smooth: s.smooth, minAreaPx: s.minArea / px2,
       });
       state.threads = state.quant.palette.map((p) => ({ color: { r: p.r, g: p.g, b: p.b }, on: true }));
-      state.order = state.quant.palette.map((_, i) => i);
+      // SVG outlines are sewn as running stitches: share a thread with a fill of the same color, else add one.
+      state.strokeLabels = (state.src.strokes || []).map(({ color: c }) => {
+        let l = state.threads.findIndex(({ color: t }) => SC.quantize.dist2(t.r, t.g, t.b, c.r, c.g, c.b) < 9 * 14 * 14);
+        if (l < 0) { l = state.threads.length; state.threads.push({ color: { ...c }, on: true }); }
+        return l;
+      });
+      state.order = state.threads.map((_, i) => i);
       state.quantKey = key;
-      if (!state.quant.palette.length) toast("No stitchable areas found. Try turning off background removal.", true);
+      if (!state.threads.length) toast("No stitchable areas found. Try turning off background removal.", true);
     }
     state.gen = SC.digitize.digitize(state.quant, state.raster.pxMm, {
       angleDeg: s.angle, densityMm: s.density, stitchLenMm: s.stitchLen,
       pullCompMm: s.pullComp, underlay: s.underlay, outline: s.outline,
+    });
+    const W = state.gen.widthMm, H = state.gen.heightMm;
+    (state.src.strokes || []).forEach((st, i) => {
+      const label = state.strokeLabels[i];
+      const block = state.gen.blocks[label] || (state.gen.blocks[label] = { label, points: [] });
+      const lines = st.lines.map((ln) => ln.map(([x, y]) => [x * W, y * H]));
+      block.points.push(...SC.digitize.runLines(lines, { stitchLenMm: s.stitchLen, from: block.points[block.points.length - 1] }));
     });
     assemble();
   }
@@ -209,6 +222,17 @@
       img.data[i * 4] = col.r; img.data[i * 4 + 1] = col.g; img.data[i * 4 + 2] = col.b; img.data[i * 4 + 3] = 255;
     }
     g.putImageData(img, 0, 0);
+    // Outlines sewn as running stitches, drawn about one thread (0.4 mm) wide.
+    g.lineWidth = Math.max(1, 0.4 / state.raster.pxMm);
+    g.lineCap = g.lineJoin = "round";
+    (state.src.strokes || []).forEach((st, i) => {
+      const t = state.threads[state.strokeLabels[i]];
+      if (!t.on) return;
+      g.strokeStyle = SC.render.hex(t.color);
+      g.beginPath();
+      for (const ln of st.lines) ln.forEach(([x, y], k) => (k ? g.lineTo(x * w, y * h) : g.moveTo(x * w, y * h)));
+      g.stroke();
+    });
     state.colorMap = c;
   }
 

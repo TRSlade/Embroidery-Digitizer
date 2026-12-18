@@ -287,5 +287,36 @@
     return { widthMm: w * pxMm, heightMm: h * pxMm, blocks };
   }
 
-  SC.digitize = { digitize, fillRuns, traceBoundary, simplify };
+  /**
+   * Sew vector lines (already in millimetres) as running stitches, visiting the nearest line next and
+   * sewing each one from whichever end is closer. Returns points in the same form as digitize() blocks.
+   */
+  function runLines(lines, settings) {
+    const runLen = Math.min(2.5, settings.stitchLenMm || 2.5);
+    const path = new Path(0.3, 8, 2);
+    if (settings.from) path.pts.push({ ...settings.from, j: 0, t: 0 }); // pen position only; removed below
+    const todo = lines.map((l) => simplify(l, 0.05)).filter((l) => l.length > 1);
+    while (todo.length) {
+      let k = 0, rev = false;
+      const pen = path.last;
+      if (pen) {
+        let bd = Infinity;
+        todo.forEach((l, i) => {
+          const a = l[0], b = l[l.length - 1];
+          const da = Math.hypot(a[0] - pen.x, a[1] - pen.y), db = Math.hypot(b[0] - pen.x, b[1] - pen.y);
+          if (da < bd) { bd = da; k = i; rev = false; }
+          if (db < bd) { bd = db; k = i; rev = true; }
+        });
+      }
+      const line = todo.splice(k, 1)[0];
+      if (rev) line.reverse();
+      const l = path.last;
+      if (!l || Math.hypot(line[0][0] - l.x, line[0][1] - l.y) > 0.3) path.jumpTo(line[0][0], line[0][1]);
+      for (let i = 1; i < line.length; i++) path.stitchTo(line[i][0], line[i][1], runLen);
+    }
+    if (settings.from) path.pts.shift();
+    return path.pts;
+  }
+
+  SC.digitize = { digitize, runLines, fillRuns, traceBoundary, simplify };
 })(typeof window !== "undefined" ? window : globalThis);

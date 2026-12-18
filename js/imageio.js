@@ -4,7 +4,7 @@
   const SC = (window.SC = window.SC || {});
 
   /** SVGs without width/height render at 0×0 or 300×150 in some browsers: give them explicit dimensions. */
-  function normalizeSvg(text) {
+  function normalizeSvgDoc(text) {
     const doc = new DOMParser().parseFromString(text, "image/svg+xml");
     const svg = doc.documentElement;
     if (!svg || svg.nodeName.toLowerCase() !== "svg" || doc.getElementsByTagName("parsererror").length) {
@@ -24,7 +24,115 @@
     svg.setAttribute("width", String(Math.round(w * scale)));
     svg.setAttribute("height", String(Math.round(h * scale)));
     svg.setAttribute("preserveAspectRatio", "none");
-    return new XMLSerializer().serializeToString(svg);
+    return svg;
+  }
+
+  const GEOMETRY = "path, line, polyline, polygon, rect, circle, ellipse";
+  const NOT_DRAWN = "defs, clipPath, mask, marker, pattern, symbol";
+
+  function parseColor(v) {
+    const m = /^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,\s/]+([\d.]+%?))?\s*\)$/.exec(v || "");
+    if (!m) return null;
+    let a = m[4] == null ? 1 : parseFloat(m[4]) / (/%$/.test(m[4]) ? 100 : 1);
+    return { r: Math.round(+m[1]), g: Math.round(+m[2]), b: Math.round(+m[3]), a };
+  }
+
+  /** Sample a geometry element into polylines (splitting at sub-path jumps) in root user units. */
+  function samplePolylines(el, M) {
+    let total = 0;
+    try { total = el.getTotalLength(); } catch (e) { return []; }
+    if (!(total > 0)) return [];
+    // ~0.1% of the artwork per sample is plenty; cap the work for huge paths.
+    const step = Math.max(total / 20000, 0.5 * (M.unit || 1));
+    const at = (l) => {
+      const p = el.getPointAtLength(Math.min(total, l));
+      return [M.a * p.x + M.c * p.y + M.e, M.b * p.x + M.d * p.y + M.f];
+    };
+    const near = (p, q, len) => Math.hypot(p[0] - q[0], p[1] - q[1]) <= len * M.k * 1.02 + 1e-6;
+    const lines = [];
+    let cur = [at(0)], prevL = 0, prev = cur[0];
+    const n = Math.ceil(total / step);
+    for (let i = 1; i <= n; i++) {
+      const l = Math.min(total, i * step);
+      const p = at(l);
+      if (!near(prev, p, l - prevL)) {
+        // A sub-path "move to" lies between prevL and l: find it.
+        let lo = prevL, hi = l;
+        for (let k = 0; k < 24; k++) {
+          const mid = (lo + hi) / 2;
+          if (near(prev, at(mid), mid - prevL)) lo = mid; else hi = mid;
+        }
+        cur.push(at(lo));
+        if (cur.length > 1) lines.push(cur);
+        cur = [at(hi)];
+      }
+      cur.push(p);
+      prev = p; prevL = l;
+    }
+    if (cur.length > 1) lines.push(cur);
+    return lines;
+  }
+
+  /**
+   * Prepare an SVG: outline-only shapes (stroke, no fill) are pulled out as vector lines to sew as
+   * running stitches, because thin lines do not survive rasterizing and region filling.
+   * Returns { text: SVG for rasterizing (without those strokes), strokes: [{ color, lines }] }
+   * with line points normalised to 0..1 across the artwork.
+   */
+  function prepareSvg(text) {
+    const svg = normalizeSvgDoc(text);
+    // Never run anything from the file while it is attached for measuring.
+    svg.querySelectorAll("script, foreignObject").forEach((n) => n.remove());
+    for (const n of [svg, ...svg.querySelectorAll("*")]) {
+      for (const a of Array.from(n.attributes)) if (/^on/i.test(a.name)) n.removeAttribute(a.name);
+    }
+    const strokes = [];
+    const host = document.createElement("div");
+    host.style.cssText = "position:absolute;left:-100000px;top:0;width:0;height:0;overflow:hidden;opacity:0;pointer-events:none";
+    const live = document.importNode(svg, true);
+    host.appendChild(live);
+    document.body.appendChild(host);
+    try {
+      const vb = live.viewBox.baseVal;
+      const root = live.getScreenCTM();
+      if (vb && vb.width > 0 && vb.height > 0 && root) {
+        const rootInv = root.inverse();
+        const byColor = new Map();
+        for (const el of live.querySelectorAll(GEOMETRY)) {
+          if (el.closest(NOT_DRAWN)) continue;
+          const cs = getComputedStyle(el);
+          if (cs.display === "none" || cs.visibility === "hidden") continue;
+          const fill = cs.fill === "none" ? null : parseColor(cs.fill);
+          const fillShows = cs.fill !== "none" && (!fill || (fill.a > 0 && parseFloat(cs.fillOpacity) > 0));
+          const stroke = parseColor(cs.stroke);
+          if (fillShows || !stroke || stroke.a === 0 || !(parseFloat(cs.strokeOpacity) > 0) || !(parseFloat(cs.strokeWidth) > 0)) continue;
+          const ctm = el.getScreenCTM();
+          if (!ctm) continue;
+          const m = rootInv.multiply(ctm);
+          const k = Math.sqrt(Math.abs(m.a * m.d - m.b * m.c)) || 1;
+          // Only hairlines: a bold stroke (≥ 1% of the artwork) still rasterizes and gets a proper fill.
+          if ((parseFloat(cs.strokeWidth) * k) / Math.max(vb.width, vb.height) >= 0.01) continue;
+          // Matrix into 0..1 artwork coordinates, plus its scale factor for jump detection.
+          const sx = 1 / vb.width, sy = 1 / vb.height;
+          const M = {
+            a: m.a * sx, b: m.b * sy, c: m.c * sx, d: m.d * sy,
+            e: (m.e - vb.x) * sx, f: (m.f - vb.y) * sy,
+            k: Math.max(Math.hypot(m.a * sx, m.b * sy), Math.hypot(m.c * sx, m.d * sy)),
+            unit: Math.max(vb.width, vb.height) / 1000 / k,
+          };
+          const lines = samplePolylines(el, M);
+          if (!lines.length) continue;
+          const key = `${stroke.r},${stroke.g},${stroke.b}`;
+          if (!byColor.has(key)) byColor.set(key, { color: { r: stroke.r, g: stroke.g, b: stroke.b }, lines: [] });
+          byColor.get(key).lines.push(...lines);
+          el.style.setProperty("stroke", "none", "important"); // keep it out of the raster
+        }
+        strokes.push(...byColor.values());
+      }
+    } finally {
+      host.remove();
+    }
+    return { text: new XMLSerializer().serializeToString(live), strokes };
   }
 
   function loadFromUrl(url) {
@@ -38,24 +146,26 @@
 
   async function loadFile(file) {
     const isSvg = file.type === "image/svg+xml" || /\.svg$/i.test(file.name);
-    let blob = file;
+    let blob = file, strokes = [];
     if (isSvg) {
-      const text = await file.text();
-      blob = new Blob([normalizeSvg(text)], { type: "image/svg+xml" });
+      const prep = prepareSvg(await file.text());
+      strokes = prep.strokes;
+      blob = new Blob([prep.text], { type: "image/svg+xml" });
     } else if (!/^image\//.test(file.type) && !/\.(png|jpe?g|gif|webp|bmp)$/i.test(file.name)) {
       throw new Error("Unsupported file type. Please use SVG, PNG or JPG.");
     }
     const url = URL.createObjectURL(blob);
     const img = await loadFromUrl(url);
     if (!img.naturalWidth || !img.naturalHeight) throw new Error("This image has no size.");
-    return { img, url, name: file.name };
+    return { img, url, name: file.name, strokes };
   }
 
   async function loadSvgString(text, name) {
-    const blob = new Blob([normalizeSvg(text)], { type: "image/svg+xml" });
+    const prep = prepareSvg(text);
+    const blob = new Blob([prep.text], { type: "image/svg+xml" });
     const url = URL.createObjectURL(blob);
     const img = await loadFromUrl(url);
-    return { img, url, name };
+    return { img, url, name, strokes: prep.strokes };
   }
 
   /**
