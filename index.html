@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>StitchCraft — Turn images into embroidery files</title>
+  <meta name="description" content="Convert SVG, PNG and JPG artwork into machine embroidery files (JEF, DST, EXP) right in your browser.">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+  <!-- ============ Header ============ -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#top" class="brand" aria-label="StitchCraft home">
+        <img src="assets/favicon.svg" alt="" width="32" height="32">
+        <span>Stitch<strong>Craft</strong></span>
+      </a>
+      <nav class="main-nav" aria-label="Main">
+        <a href="#studio">Studio</a>
+        <a href="#how">How it works</a>
+        <a href="#formats">Formats</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+      <a href="#studio" class="btn btn-primary btn-sm">Start digitizing</a>
+    </div>
+  </header>
+
+  <main id="top">
+
+    <!-- ============ Hero ============ -->
+    <section class="hero">
+      <div class="container hero-inner">
+        <div class="hero-copy">
+          <span class="eyebrow">Free browser-based digitizer</span>
+          <h1>Turn your artwork into <span class="stitched">stitch-ready</span> embroidery files.</h1>
+          <p class="lead">Upload a logo, drawing or photo as SVG, PNG or JPG. StitchCraft picks thread colors,
+            builds fill stitches and underlay, and exports JEF (Janome), DST or EXP files for your embroidery machine.
+            Your images never leave your computer.</p>
+          <div class="hero-actions">
+            <button class="btn btn-primary btn-lg" data-action="upload">Upload an image</button>
+            <button class="btn btn-ghost btn-lg" data-action="sample">Try a sample design</button>
+          </div>
+          <ul class="hero-points">
+            <li>SVG, PNG &amp; JPG</li>
+            <li>JEF, DST &amp; EXP export</li>
+            <li>Live stitch preview</li>
+          </ul>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <div class="hoop">
+            <div class="hoop-fabric">
+              <svg viewBox="0 0 200 200" class="hero-svg">
+                <defs>
+                  <pattern id="fillA" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                    <rect width="6" height="6" fill="#e4572e"/>
+                    <line x1="0" y1="0" x2="0" y2="6" stroke="#f07a55" stroke-width="2"/>
+                  </pattern>
+                  <pattern id="fillB" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)">
+                    <rect width="6" height="6" fill="#2a9d8f"/>
+                    <line x1="0" y1="0" x2="0" y2="6" stroke="#46b8a9" stroke-width="2"/>
+                  </pattern>
+                  <pattern id="fillC" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(80)">
+                    <rect width="6" height="6" fill="#f4a261"/>
+                    <line x1="0" y1="0" x2="0" y2="6" stroke="#f8bd86" stroke-width="2"/>
+                  </pattern>
+                </defs>
+                <path d="M30 150 L82 68 L106 104 L126 80 L172 150 Z" fill="url(#fillB)"/>
+                <circle cx="132" cy="62" r="20" fill="url(#fillC)"/>
+                <path d="M100 172 C 60 140, 40 120, 60 100 C 75 86, 95 92, 100 108 C 105 92, 125 86, 140 100 C 160 120, 140 140, 100 172 Z" fill="url(#fillA)" opacity=".95" transform="translate(0 6) scale(.9) translate(11 0)"/>
+                <path d="M30 150 L82 68 L106 104 L126 80 L172 150 Z" fill="none" stroke="#1f1d2b" stroke-width="1.5" stroke-dasharray="4 3"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ Studio ============ -->
+    <section id="studio" class="studio">
+      <div class="container">
+        <div class="section-head">
+          <h2>Digitizing studio</h2>
+          <p>Upload your artwork, adjust the settings, then preview every stitch before you export.</p>
+        </div>
+
+        <div class="studio-grid">
+          <!-- Settings -->
+          <aside class="panel settings" aria-label="Digitizing settings">
+            <div class="panel-section">
+              <h3>Artwork</h3>
+              <div class="file-pill" id="filePill">
+                <span class="file-name" id="fileName">No image loaded</span>
+                <button class="link-btn" data-action="upload">Change</button>
+              </div>
+            </div>
+
+            <div class="panel-section">
+              <h3>Size</h3>
+              <label class="field">
+                <span>Hoop <small>(Janome MB-4S)</small></span>
+                <select id="hoop">
+                  <option value="50x50">50 × 50 mm (2" × 2")</option>
+                  <option value="126x110" selected>126 × 110 mm (SQ / RE hoop)</option>
+                  <option value="140x200">140 × 200 mm</option>
+                  <option value="200x200">200 × 200 mm</option>
+                  <option value="240x200">240 × 200 mm (MB-4S max)</option>
+                </select>
+              </label>
+              <div class="field-row">
+                <label class="field">
+                  <span>Width</span>
+                  <div class="input-unit"><input type="number" id="widthMm" min="10" max="400" step="1" value="100"><em>mm</em></div>
+                </label>
+                <label class="field">
+                  <span>Height</span>
+                  <div class="input-unit"><input type="number" id="heightMm" min="10" max="400" step="1" value="100"><em>mm</em></div>
+                </label>
+              </div>
+              <p class="hint" id="sizeHint">3.94 × 3.94 in</p>
+              <div class="chips" role="group" aria-label="Preset widths">
+                <button class="chip" data-width="50">2"</button>
+                <button class="chip" data-width="76">3"</button>
+                <button class="chip" data-width="100">4"</button>
+                <button class="chip" data-width="127">5"</button>
+                <button class="chip" data-width="180">7"</button>
+              </div>
+            </div>
+
+            <div class="panel-section">
+              <h3>Colors</h3>
+              <label class="field">
+                <span class="field-label">Max thread colors <output id="colorsOut">6</output></span>
+                <input type="range" id="colors" min="1" max="12" value="6">
+              </label>
+              <label class="check">
+                <input type="checkbox" id="removeBg" checked>
+                <span>Remove background color</span>
+              </label>
+              <label class="field">
+                <span class="field-label">Edge smoothing <output id="smoothOut">1</output></span>
+                <input type="range" id="smooth" min="0" max="4" value="1">
+              </label>
+              <label class="field">
+                <span class="field-label">Ignore details under <output id="minAreaOut">2 mm²</output></span>
+                <input type="range" id="minArea" min="0" max="20" step="0.5" value="2">
+              </label>
+            </div>
+
+            <div class="panel-section">
+              <h3>Stitches</h3>
+              <label class="field">
+                <span class="field-label">Fill angle <output id="angleOut">45°</output></span>
+                <input type="range" id="angle" min="0" max="179" value="45">
+              </label>
+              <label class="field">
+                <span class="field-label">Density <output id="densityOut">0.40 mm</output></span>
+                <input type="range" id="density" min="0.25" max="1.2" step="0.05" value="0.4">
+              </label>
+              <label class="field">
+                <span class="field-label">Stitch length <output id="stitchLenOut">3.0 mm</output></span>
+                <input type="range" id="stitchLen" min="1.5" max="6" step="0.1" value="3">
+              </label>
+              <label class="field">
+                <span class="field-label">Pull compensation <output id="pullCompOut">0.2 mm</output></span>
+                <input type="range" id="pullComp" min="0" max="0.8" step="0.05" value="0.2">
+              </label>
+              <label class="check">
+                <input type="checkbox" id="underlay" checked>
+                <span>Underlay <small>(stabilizes fills)</small></span>
+              </label>
+              <label class="check">
+                <input type="checkbox" id="outline">
+                <span>Edge run <small>(crisper borders)</small></span>
+              </label>
+            </div>
+
+            <button class="btn btn-ghost btn-block" id="resetBtn">Reset to defaults</button>
+          </aside>
+
+          <!-- Workspace -->
+          <div class="workspace">
+            <div class="toolbar">
+              <div class="tabs" role="tablist">
+                <button class="tab" role="tab" data-view="original">Original</button>
+                <button class="tab" role="tab" data-view="colors">Color map</button>
+                <button class="tab active" role="tab" data-view="stitches">Stitches</button>
+              </div>
+              <div class="toolbar-right">
+                <label class="fabric-select" title="Fabric color">
+                  <span>Fabric</span>
+                  <select id="fabric">
+                    <option value="#f6f3ee">White</option>
+                    <option value="#e9dcc4">Natural</option>
+                    <option value="#9aa3ad">Heather grey</option>
+                    <option value="#24324a">Navy</option>
+                    <option value="#1b1b1d">Black</option>
+                    <option value="#8c2a2a">Red</option>
+                  </select>
+                </label>
+                <label class="check check-inline" title="Show jump stitches">
+                  <input type="checkbox" id="showJumps">
+                  <span>Jumps</span>
+                </label>
+                <div class="zoom">
+                  <button class="icon-btn" id="zoomOut" aria-label="Zoom out">−</button>
+                  <button class="icon-btn wide" id="zoomFit" aria-label="Fit to view">Fit</button>
+                  <button class="icon-btn" id="zoomIn" aria-label="Zoom in">+</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="canvas-wrap" id="canvasWrap">
+              <canvas id="canvas"></canvas>
+
+              <div class="dropzone" id="dropzone">
+                <div class="dropzone-inner">
+                  <svg viewBox="0 0 48 48" width="56" height="56" aria-hidden="true">
+                    <circle cx="24" cy="24" r="21" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="4 3"/>
+                    <path d="M24 32V16M17 22l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                  <h3>Drop your image here</h3>
+                  <p>SVG, PNG or JPG. Logos and simple artwork work best.</p>
+                  <div class="dropzone-actions">
+                    <button class="btn btn-primary" data-action="upload">Choose file</button>
+                    <button class="btn btn-ghost" data-action="sample">Use sample</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="drag-overlay" id="dragOverlay"><span>Drop to load image</span></div>
+              <div class="busy" id="busy"><div class="spinner"></div><span>Digitizing…</span></div>
+            </div>
+
+            <div class="sim-bar" id="simBar">
+              <button class="icon-btn" id="playBtn" aria-label="Play stitch simulation">
+                <svg viewBox="0 0 24 24" width="16" height="16" id="playIcon"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg>
+              </button>
+              <input type="range" id="simSlider" min="0" max="0" value="0" aria-label="Stitch position">
+              <span class="sim-count" id="simCount">0 / 0</span>
+              <select id="simSpeed" aria-label="Simulation speed">
+                <option value="1">1×</option>
+                <option value="4">4×</option>
+                <option value="16" selected>16×</option>
+                <option value="64">64×</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Right side -->
+          <aside class="panel side" aria-label="Threads and export">
+            <div class="panel-section">
+              <h3>Thread colors</h3>
+              <p class="hint">Click a swatch to change its thread color. Use the arrows to set the sewing order.</p>
+              <ol class="thread-list" id="threadList">
+                <li class="thread-empty">Load an image to see its colors.</li>
+              </ol>
+            </div>
+
+            <div class="panel-section">
+              <h3>Design summary</h3>
+              <dl class="stats" id="stats">
+                <div><dt>Size</dt><dd id="statSize">—</dd></div>
+                <div><dt>Stitches</dt><dd id="statStitches">—</dd></div>
+                <div><dt>Colors</dt><dd id="statColors">—</dd></div>
+                <div><dt>Trims</dt><dd id="statTrims">—</dd></div>
+                <div><dt>Sew time</dt><dd id="statTime">—</dd></div>
+              </dl>
+              <div class="notice" id="notice" hidden></div>
+            </div>
+
+            <div class="panel-section">
+              <h3>Export</h3>
+              <label class="field">
+                <span>File name</span>
+                <input type="text" id="exportName" value="my-design" spellcheck="false">
+              </label>
+              <div class="export-buttons">
+                <button class="btn btn-primary btn-wide" data-export="jef" disabled>
+                  <strong>JEF</strong><small>Janome · MB-4S &amp; Memory Craft</small>
+                </button>
+                <button class="btn btn-secondary" data-export="dst" disabled>
+                  <strong>DST</strong><small>Tajima · most machines</small>
+                </button>
+                <button class="btn btn-secondary" data-export="exp" disabled>
+                  <strong>EXP</strong><small>Melco / Bernina</small>
+                </button>
+                <button class="btn btn-ghost" data-export="png" disabled>
+                  <strong>PNG</strong><small>Preview image</small>
+                </button>
+                <button class="btn btn-ghost" data-export="txt" disabled>
+                  <strong>TXT</strong><small>Thread sheet</small>
+                </button>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ How it works ============ -->
+    <section id="how" class="how">
+      <div class="container">
+        <div class="section-head">
+          <h2>How it works</h2>
+          <p>Three steps from a picture to a file your machine can sew.</p>
+        </div>
+        <div class="steps">
+          <article class="step">
+            <div class="step-num">1</div>
+            <h3>Upload your artwork</h3>
+            <p>Drop in an SVG, PNG or JPG. Flat-color logos and clip art give the cleanest results. Transparent and solid backgrounds are removed automatically.</p>
+          </article>
+          <article class="step">
+            <div class="step-num">2</div>
+            <h3>Tune colors &amp; stitches</h3>
+            <p>Choose the finished size and number of thread colors. Set fill angle, density and stitch length, and add underlay or edge runs.</p>
+          </article>
+          <article class="step">
+            <div class="step-num">3</div>
+            <h3>Preview &amp; export</h3>
+            <p>Check the realistic preview or watch it sew stitch by stitch. Then download a JEF, DST or EXP file and a thread sheet for your machine.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ Formats ============ -->
+    <section id="formats" class="formats">
+      <div class="container formats-inner">
+        <div>
+          <h2>Works with the files you have</h2>
+          <p>StitchCraft reads common image formats and writes Janome JEF plus the most widely supported machine embroidery formats.</p>
+        </div>
+        <div class="format-grid">
+          <div class="format-card"><span class="tag in">Input</span><strong>SVG</strong><small>Vector logos, scaled crisply</small></div>
+          <div class="format-card"><span class="tag in">Input</span><strong>PNG</strong><small>Transparency supported</small></div>
+          <div class="format-card"><span class="tag in">Input</span><strong>JPG</strong><small>Background auto-removed</small></div>
+          <div class="format-card featured"><span class="tag out">Output</span><strong>JEF</strong><small>Janome MB-4S, Memory Craft &amp; Skyline</small></div>
+          <div class="format-card"><span class="tag out">Output</span><strong>DST</strong><small>Tajima, read by nearly every machine</small></div>
+          <div class="format-card"><span class="tag out">Output</span><strong>EXP</strong><small>Melco &amp; Bernina</small></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ FAQ ============ -->
+    <section id="faq" class="faq">
+      <div class="container narrow">
+        <div class="section-head">
+          <h2>Frequently asked questions</h2>
+        </div>
+        <details>
+          <summary>What kind of images work best?</summary>
+          <p>Use bold, flat-color artwork with few colors and no tiny details, such as logos, icons, badges and clip art. Photos and gradients can be digitized, but they become blocky areas of color. For very small designs (under 2"), simplify the art first.</p>
+        </details>
+        <details>
+          <summary>Which file format should I pick?</summary>
+          <p>For Janome machines such as the <strong>MB-4S</strong>, choose <strong>JEF</strong>. It stores the design, color changes and the nearest Janome thread for each color. <strong>DST</strong> works on almost every commercial and home machine, but it doesn't store thread colors, so use the TXT thread sheet as a reference. Choose <strong>EXP</strong> for Melco or Bernina machines.</p>
+        </details>
+        <details>
+          <summary>How do I get a JEF file onto my Janome MB-4S?</summary>
+          <p>Copy the exported <code>.jef</code> file to a USB stick (FAT32 formatted works best) and plug it into the machine. Open the USB/external memory screen and pick the design. Pick a hoop in the studio before exporting so the design fits your hoop. The MB-4S sews up to 240 × 200 mm. On a 4-needle machine, set the needles to the thread colors shown on the thread sheet.</p>
+        </details>
+        <details>
+          <summary>What do density and underlay do?</summary>
+          <p>Density is the distance between rows of fill stitches. Smaller numbers give denser, more solid coverage. 0.4 mm is a good default; use about 0.45–0.5 mm on thin fabrics. Underlay is a light layer of stitches sewn first. It holds the fabric flat so the top stitches lie smoothly.</p>
+        </details>
+        <details>
+          <summary>Are my images uploaded anywhere?</summary>
+          <p>No. All processing happens in your browser and nothing is sent to a server.</p>
+        </details>
+        <details>
+          <summary>Why do I see small jumps in my design?</summary>
+          <p>When the needle moves between separate areas of the same color, it jumps instead of sewing. The exported file marks longer jumps as trims, so the thread is cut. Turn on "Jumps" in the toolbar to see them.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="brand brand-footer">
+        <img src="assets/favicon.svg" alt="" width="24" height="24">
+        <span>Stitch<strong>Craft</strong></span>
+      </div>
+      <p>Made for makers. Always test-stitch a design on scrap fabric before your final piece.</p>
+    </div>
+  </footer>
+
+  <input type="file" id="fileInput" accept=".svg,.png,.jpg,.jpeg,.webp,.gif,image/svg+xml,image/png,image/jpeg" hidden>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/imageio.js"></script>
+  <script src="js/quantize.js"></script>
+  <script src="js/digitize.js"></script>
+  <script src="js/formats.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
